@@ -164,6 +164,7 @@ body.adm .sticky,.sticky.off{display:none!important}
 const KEY='yokash_premium_demo_v1',$=id=>document.getElementById(id);
 const CFG={upi:'',fee:2000,link:''};
 const SUPABASE_FUNCTION_URL='https://atzxgokwkeobtttfjlzo.supabase.co/functions/v1/submit-payment';
+const SETTINGS_URL='https://atzxgokwkeobtttfjlzo.supabase.co/functions/v1/public-settings';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_nsIuYovrDhKzSksrC1hFRg_N-m64u-c';
 const fresh=()=>({settings:CFG,requests:[]});
 let D;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -256,4 +257,28 @@ $('form').onsubmit=async e=>{e.preventDefault();
 };
 try{new IntersectionObserver(([e])=>$('sticky').classList.toggle('off',e.isIntersecting)).observe($('join'))}catch(e){}
 render();
+async function loadSettings(){
+  try {
+    const response = await fetch(SETTINGS_URL,{
+      method:'GET',
+      headers:{'apikey':SUPABASE_PUBLISHABLE_KEY}
+    });
+
+    if(!response.ok) throw new Error('Settings unavailable');
+
+    const settings = await response.json();
+
+    CFG.upi = settings.upi_id || '';
+    CFG.fee = Number(settings.weekly_fee) || 2000;
+
+    D.settings = CFG;
+    render();
+
+  } catch(error) {
+    render();
+    toast('Could not load latest membership settings.');
+  }
+}
+
+loadSettings();
 </script></body></html>

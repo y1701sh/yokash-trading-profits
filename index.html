@@ -163,6 +163,8 @@ body.adm .sticky,.sticky.off{display:none!important}
 <script>
 const KEY='yokash_premium_demo_v1',$=id=>document.getElementById(id);
 const CFG={upi:'',fee:2000,link:''};
+const SUPABASE_FUNCTION_URL='https://atzxgokwkeobtttfjlzo.supabase.co/functions/v1/submit-payment';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_nsIuYovrDhKzSksrC1hFRg_N-m64u-c';
 const fresh=()=>({settings:CFG,requests:[]});
 let D;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!D||!D.settings||!Array.isArray(D.requests))D=fresh();D.settings=CFG;
@@ -189,13 +191,69 @@ $('proof').onchange=e=>{const f=e.target.files[0],p=$('prev');
 if(f&&f.type.startsWith('image/')){p.src=URL.createObjectURL(f);p.hidden=false;$('dt').textContent=f.name}
 else{e.target.value='';p.hidden=true;$('dt').textContent='Upload payment screenshot';if(f)toast('Choose an image file.')}};
 function shrink(file){return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{try{const k=Math.min(1,900/im.width),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.7))}catch(e){res(fr.result)}};im.onerror=()=>res('');im.src=fr.result};fr.onerror=()=>res('');fr.readAsDataURL(file)})}
-$('form').onsubmit=async e=>{e.preventDefault();const f=$('proof').files[0];
-if(!f){toast('Upload your payment screenshot first.');return}
-$('go').disabled=true;const proof=await shrink(f);
-D.requests.unshift({id:'YK'+Date.now().toString().slice(-8),name:$('nm').value.trim(),tg:$('tg').value.trim(),txn:$('txn').value.trim(),amount:Number($('amt').value),proof,status:'Pending',created:new Date().toLocaleString('en-IN')});
-if(!save()){D.requests[0].proof='';save()}
-e.target.reset();$('prev').hidden=true;$('dt').textContent='Upload payment screenshot';$('go').disabled=false;
-render();$('step3').scrollIntoView({block:'center'});toast('Request sent. Reference '+D.requests[0].id)};
+$('form').onsubmit=async e=>{e.preventDefault();
+
+  const file=$('proof').files[0];
+
+  if(!file){toast('Upload your payment screenshot first.');return}
+
+  $('go').disabled=true;
+
+  $('go').textContent='Submitting...';
+
+  try{
+
+    const data=new FormData();
+
+    data.append('fullName',$('nm').value.trim());
+
+    data.append('telegramUsername',$('tg').value.trim());
+
+    data.append('transactionId',$('txn').value.trim());
+
+    data.append('amount',$('amt').value);
+
+    data.append('screenshot',file);
+
+    const response=await fetch(SUPABASE_FUNCTION_URL,{
+
+      method:'POST',
+
+      headers:{'apikey':SUPABASE_PUBLISHABLE_KEY},
+
+      body:data
+
+    });
+
+    const result=await response.json();
+
+    if(!response.ok || !result.success){
+
+      throw new Error(result.error||'Submission failed');
+
+    }
+
+    e.target.reset();
+
+    $('prev').hidden=true;
+
+    $('dt').textContent='Upload payment screenshot';
+
+    toast('Request submitted. Reference: '+result.requestId);
+
+  }catch(error){
+
+    toast(error.message||'Could not submit. Please try again.');
+
+  }finally{
+
+    $('go').disabled=false;
+
+    $('go').textContent='Submit payment request';
+
+  }
+
+};
 try{new IntersectionObserver(([e])=>$('sticky').classList.toggle('off',e.isIntersecting)).observe($('join'))}catch(e){}
 render();
 </script></body></html>
